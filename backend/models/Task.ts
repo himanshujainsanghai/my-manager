@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const taskSchema = new mongoose.Schema(
   {
@@ -10,10 +10,6 @@ const taskSchema = new mongoose.Schema(
       required: true,
     },
     scheduleConfig: {
-      // daily: {}
-      // even_odd: { appliesTo: 'even' | 'odd' }
-      // weekday: { days: [0,1,2,3,4,5,6] } 0=Sun
-      // specific: { dates: ['YYYY-MM-DD', ...] }
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
@@ -22,4 +18,4 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Task', taskSchema);
+export default mongoose.model('Task', taskSchema);

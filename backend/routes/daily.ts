@@ -1,15 +1,16 @@
-const express = require('express');
-const Task = require('../models/Task');
-const TaskCompletion = require('../models/TaskCompletion');
-const { taskAppliesToDate } = require('../utils/schedule');
+import { Router, Request, Response } from 'express';
+import Task from '../models/Task';
+import TaskCompletion from '../models/TaskCompletion';
+import { taskAppliesToDate } from '../utils/schedule';
 
-const router = express.Router();
+const router = Router();
 
-// GET /api/daily?date=YYYY-MM-DD - Get tasks due for date + completion status
-router.get('/', async (req, res) => {
+router.get('/', async (req: Request, res: Response) => {
   try {
     const { date } = req.query;
-    if (!date) return res.status(400).json({ error: 'date query required (YYYY-MM-DD)' });
+    if (!date || typeof date !== 'string') {
+      return res.status(400).json({ error: 'date query required (YYYY-MM-DD)' });
+    }
 
     const tasks = await Task.find({ isActive: true });
     const applicable = tasks.filter((t) => taskAppliesToDate(t, date));
@@ -19,25 +20,32 @@ router.get('/', async (req, res) => {
       date,
     });
 
-    const completionMap = Object.fromEntries(completions.map((c) => [c.taskId.toString(), c]));
+    const completionMap = Object.fromEntries(
+      completions.map((c) => [c.taskId.toString(), c])
+    );
 
     const items = applicable.map((task) => ({
-      task: { id: task._id, title: task.title, description: task.description },
+      task: {
+        id: task._id,
+        title: task.title,
+        description: task.description,
+      },
       completed: !!completionMap[task._id.toString()]?.completed,
       completion: completionMap[task._id.toString()] || null,
     }));
 
     res.json({ date, items });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: (err as Error).message });
   }
 });
 
-// POST /api/daily/complete - Mark task complete/uncomplete for date
-router.post('/complete', async (req, res) => {
+router.post('/complete', async (req: Request, res: Response) => {
   try {
     const { taskId, date, completed = true, notes } = req.body;
-    if (!taskId || !date) return res.status(400).json({ error: 'taskId and date required' });
+    if (!taskId || !date) {
+      return res.status(400).json({ error: 'taskId and date required' });
+    }
 
     const task = await Task.findById(taskId);
     if (!task) return res.status(404).json({ error: 'Task not found' });
@@ -54,8 +62,8 @@ router.post('/complete', async (req, res) => {
 
     res.json(doc);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: (err as Error).message });
   }
 });
 
-module.exports = router;
+export default router;
